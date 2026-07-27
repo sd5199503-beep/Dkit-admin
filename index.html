@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dkit - Dashboard</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f6f9; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 30px; }
+        header h1 { color: #0c831f; font-size: 28px; }
+        
+        .card { background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        .card h2 { margin-bottom: 15px; color: #111; font-size: 20px; border-bottom: 2px solid #f0f0f0; padding-bottom: 8px; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+        
+        .row { display: flex; gap: 15px; }
+        .row .form-group { flex: 1; }
+        
+        .checkbox-group { display: flex; align-items: center; gap: 10px; }
+        .checkbox-group input { width: auto; }
+        
+        button { width: 100%; background-color: #0c831f; color: white; border: none; padding: 12px; font-size: 16px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: background 0.3s; }
+        button:hover { background-color: #096317; }
+        
+        /* Modal notification */
+        #alert-box { display: none; padding: 12px; margin-bottom: 15px; border-radius: 6px; text-align: center; font-weight: bold; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+    </style>
+
+    <!-- Firebase SDK Modular -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // AAPKA FIREBASE CONFIG HERE (Firebase Console se copy karke yahan daalein)
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Alert helper
+        function showAlert(msg, isSuccess) {
+            const box = document.getElementById('alert-box');
+            box.innerText = msg;
+            box.className = isSuccess ? 'success' : 'error';
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 3000);
+        }
+
+        // Add Product Event
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await addDoc(collection(db, "products"), {
+                    name: document.getElementById('pName').value,
+                    category: document.getElementById('pCategory').value,
+                    originalPrice: Number(document.getElementById('pMRP').value),
+                    discountPrice: Number(document.getElementById('pPrice').value),
+                    stock: Number(document.getElementById('pStock').value),
+                    imageUrl: document.getElementById('pImg').value,
+                    isAvailable: document.getElementById('pStockCheck').checked,
+                    createdAt: serverTimestamp()
+                });
+                showAlert("Product Dkit mein add ho gaya!", true);
+                document.getElementById('productForm').reset();
+            } catch (err) {
+                showAlert("Error: " + err.message, false);
+            }
+        });
+
+        // Add Banner Event
+        document.getElementById('bannerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await addDoc(collection(db, "banners"), {
+                    title: document.getElementById('bTitle').value,
+                    imageUrl: document.getElementById('bImg').value,
+                    isActive: document.getElementById('bActiveCheck').checked,
+                    createdAt: serverTimestamp()
+                });
+                showAlert("Banner Offer publish ho gaya!", true);
+                document.getElementById('bannerForm').reset();
+            } catch (err) {
+                showAlert("Error: " + err.message, false);
+            }
+        });
+    </script>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Admin Dkit Dashboard</h1>
+        <p>Products aur Banner Offers Yahan Se Manage Karein</p>
+    </header>
+
+    <div id="alert-box"></div>
+
+    <!-- Section 1: Offer Banner Add -->
+    <div class="card">
+        <h2>1. Offer Banner Daalein</h2>
+        <form id="bannerForm">
+            <div class="form-group">
+                <label>Banner Offer Title</label>
+                <input type="text" id="bTitle" placeholder="e.g. 50% OFF on Snacks" required>
+            </div>
+            <div class="form-group">
+                <label>Banner Image URL Link</label>
+                <input type="url" id="bImg" placeholder="https://example.com/banner.jpg" required>
+            </div>
+            <div class="form-group checkbox-group">
+                <input type="checkbox" id="bActiveCheck" checked>
+                <label for="bActiveCheck">App Par Banner Active Karein</label>
+            </div>
+            <button type="submit">Publish Offer Banner</button>
+        </form>
+    </div>
+
+    <!-- Section 2: Product Add -->
+    <div class="card">
+        <h2>2. Naya Product Add Karein</h2>
+        <form id="productForm">
+            <div class="form-group">
+                <label>Product Name</label>
+                <input type="text" id="pName" placeholder="e.g. Amul Gold Milk 500ml" required>
+            </div>
+            
+            <div class="row">
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="pCategory">
+                        <option value="Dairy">Dairy & Eggs</option>
+                        <option value="Vegetables">Vegetables & Fruits</option>
+                        <option value="Snacks">Snacks & Munchies</option>
+                        <option value="Drinks">Cold Drinks & Juices</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Stock Quantity</label>
+                    <input type="number" id="pStock" placeholder="50" required>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="form-group">
+                    <label>MRP / Original Price (₹)</label>
+                    <input type="number" id="pMRP" placeholder="30" required>
+                </div>
+                <div class="form-group">
+                    <label>Offer Price (₹)</label>
+                    <input type="number" id="pPrice" placeholder="27" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Product Image URL Link</label>
+                <input type="url" id="pImg" placeholder="https://example.com/item.jpg" required>
+            </div>
+
+            <div class="form-group checkbox-group">
+                <input type="checkbox" id="pStockCheck" checked>
+                <label for="pStockCheck">In Stock (Available for sale)</label>
+            </div>
+
+            <button type="submit">Add Product To Dkit</button>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>
