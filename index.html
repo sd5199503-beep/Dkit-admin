@@ -8,8 +8,35 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { background-color: #f4f6f9; padding: 20px; color: #333; }
         .container { max-width: 800px; margin: 0 auto; }
-        header { text-align: center; margin-bottom: 30px; }
-        header h1 { color: #0c831f; font-size: 28px; }
+        
+        /* Updated Header Style */
+        header { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            background: #ffffff; 
+            padding: 15px 20px; 
+            border-radius: 12px; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08); 
+            margin-bottom: 25px; 
+        }
+        .logo-container { display: flex; align-items: center; gap: 15px; }
+        .logo-container img { width: 50px; height: 50px; border-radius: 10px; object-fit: cover; }
+        .logo-container h1 { color: #0c831f; font-size: 22px; margin: 0; }
+        .logo-container p { font-size: 12px; color: #666; margin: 0; }
+        
+        .download-btn { 
+            background-color: #0c831f; 
+            color: white; 
+            padding: 8px 16px; 
+            border-radius: 6px; 
+            text-decoration: none; 
+            font-size: 14px; 
+            font-weight: bold; 
+            display: inline-flex; 
+            align-items: center; 
+            gap: 6px; 
+        }
         
         .card { background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 25px; }
         .card h2 { margin-bottom: 15px; color: #111; font-size: 20px; border-bottom: 2px solid #f0f0f0; padding-bottom: 8px; }
@@ -27,18 +54,17 @@
         button { width: 100%; background-color: #0c831f; color: white; border: none; padding: 12px; font-size: 16px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: background 0.3s; }
         button:hover { background-color: #096317; }
         
-        /* Modal notification */
         #alert-box { display: none; padding: 12px; margin-bottom: 15px; border-radius: 6px; text-align: center; font-weight: bold; }
         .success { background-color: #d4edda; color: #155724; }
         .error { background-color: #f8d7da; color: #721c24; }
     </style>
 
-    <!-- Firebase SDK Modular -->
+    <!-- Firebase SDK Modules -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-        // AAPKA FIREBASE CONFIG HERE (Firebase Console se copy karke yahan daalein)
+        // Firebase Console se copy kiya hua apna config yahan replace karein
         const firebaseConfig = {
             apiKey: "YOUR_API_KEY",
             authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
@@ -51,7 +77,6 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
-        // Alert helper
         function showAlert(msg, isSuccess) {
             const box = document.getElementById('alert-box');
             box.innerText = msg;
@@ -60,7 +85,7 @@
             setTimeout(() => { box.style.display = 'none'; }, 3000);
         }
 
-        // Add Product Event
+        // 1. Add Product Event
         document.getElementById('productForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
@@ -81,7 +106,7 @@
             }
         });
 
-        // Add Banner Event
+        // 2. Add Banner Event
         document.getElementById('bannerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
@@ -102,14 +127,28 @@
 <body>
 
 <div class="container">
+    
+    <!-- App Header with Uploaded DA Logo -->
     <header>
-        <h1>Admin Dkit Dashboard</h1>
-        <p>Products aur Banner Offers Yahan Se Manage Karein</p>
+        <div class="logo-container">
+            <img id="appLogo" 
+                 src="https://raw.githubusercontent.com/sd5199503-beep/Dkit-admin/main/6E58DC47-F4FE-46EA-A319-E3A652C1568C.png" 
+                 alt="Dkit Logo">
+            <div>
+                <h1>Admin Dkit</h1>
+                <p>Quick-Commerce Dashboard</p>
+            </div>
+        </div>
+        <div>
+            <a id="downloadAppLink" href="#" target="_blank" class="download-btn">
+                📥 Download App
+            </a>
+        </div>
     </header>
 
     <div id="alert-box"></div>
 
-    <!-- Section 1: Offer Banner Add -->
+    <!-- Section 1: Banner Offer Add -->
     <div class="card">
         <h2>1. Offer Banner Daalein</h2>
         <form id="bannerForm">
@@ -178,6 +217,7 @@
             <button type="submit">Add Product To Dkit</button>
         </form>
     </div>
+
 </div>
 
 </body>
