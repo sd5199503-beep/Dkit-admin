@@ -21,10 +21,10 @@
         .admin-title { font-size: 20px; font-weight: 800; }
         .live-status { background: #10b981; color: #000; font-size: 12px; padding: 4px 10px; border-radius: 20px; font-weight: 700; }
 
-        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; }
         .tab-btn {
-            flex: 1; padding: 12px; border: none; background: #ffffff; font-weight: 700;
-            border-radius: 12px; cursor: pointer; color: #64748b; border: 1px solid #cbd5e1;
+            flex: 1; min-width: 110px; padding: 12px 8px; border: none; background: #ffffff; font-weight: 700;
+            border-radius: 12px; cursor: pointer; color: #64748b; border: 1px solid #cbd5e1; font-size: 13px; text-align: center;
         }
         .tab-btn.active { background: #0c831f; color: white; border-color: #0c831f; }
 
@@ -59,6 +59,7 @@
         .delete-btn { background: #ef4444; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; }
 
         .prod-img-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: contain; background: #f8fafc; }
+        .banner-img-thumb { width: 100px; height: 50px; border-radius: 8px; object-fit: cover; background: #f8fafc; }
     </style>
 </head>
 <body>
@@ -75,7 +76,8 @@
     <!-- Navigation Tabs -->
     <div class="tabs">
         <button class="tab-btn active" onclick="switchSection('orders', this)">Orders (<span id="orderCount">0</span>)</button>
-        <button class="tab-btn" onclick="switchSection('addProduct', this)">+ Add Product</button>
+        <button class="tab-btn" onclick="switchSection('banners', this)">Offer Banners</button>
+        <button class="tab-btn" onclick="switchSection('addProduct', this)">+ Product</button>
         <button class="tab-btn" onclick="switchSection('manageProducts', this)">All Products</button>
     </div>
 
@@ -101,7 +103,39 @@
         </div>
     </div>
 
-    <!-- SECTION 2: ADD PRODUCT FORM -->
+    <!-- SECTION 2: OFFER BANNERS MANAGEMENT -->
+    <div id="bannersSection" class="panel-section">
+        <h3 style="margin-bottom: 15px; font-size: 16px;">Add New Offer Banner</h3>
+        <form onsubmit="handleBannerAdd(event)" style="margin-bottom: 25px;">
+            <div class="form-group">
+                <label>Banner Title / Offer Tag</label>
+                <input type="text" id="bannerTitle" class="form-input" placeholder="e.g. Weekend Mega Sale 50% OFF" required>
+            </div>
+            <div class="form-group">
+                <label>Banner Image URL</label>
+                <input type="url" id="bannerImage" class="form-input" placeholder="https://example.com/banner.jpg" required>
+            </div>
+            <button type="submit" class="submit-btn">Upload Banner</button>
+        </form>
+
+        <h3 style="margin-bottom: 15px; font-size: 16px;">Active Banners</h3>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Banner Preview</th>
+                        <th>Title</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="bannersTableBody">
+                    <tr><td colspan="3" style="text-align: center; color: #94a3b8;">Loading banners...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SECTION 3: ADD PRODUCT FORM -->
     <div id="addProductSection" class="panel-section">
         <h3 style="margin-bottom: 15px; font-size: 16px;">Add New Product to App</h3>
         <form onsubmit="handleProductAdd(event)">
@@ -125,7 +159,7 @@
         </form>
     </div>
 
-    <!-- SECTION 3: MANAGE PRODUCTS -->
+    <!-- SECTION 4: MANAGE PRODUCTS -->
     <div id="manageProductsSection" class="panel-section">
         <h3 style="margin-bottom: 15px; font-size: 16px;">Manage Inventory</h3>
         <div class="table-responsive">
@@ -195,7 +229,7 @@
             });
         }
 
-        // UPDATE ORDER STATUS (Pending -> Out for Delivery -> Delivered)
+        // UPDATE ORDER STATUS
         function updateStatus(orderId, currentStatus) {
             let newStatus = "Out for Delivery";
             if (currentStatus === "Out for Delivery") newStatus = "Delivered";
@@ -208,7 +242,60 @@
             .catch(err => alert("Error updating status: " + err.message));
         }
 
-        // 2. ADD PRODUCT TO FIRESTORE
+        // 2. ADD OFFER BANNER TO FIRESTORE
+        function handleBannerAdd(e) {
+            e.preventDefault();
+            const title = document.getElementById('bannerTitle').value;
+            const imageUrl = document.getElementById('bannerImage').value;
+
+            db.collection("banners").add({
+                title: title,
+                imageUrl: imageUrl,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            })
+            .then(() => {
+                alert("Banner Added Successfully!");
+                document.getElementById('bannerTitle').value = '';
+                document.getElementById('bannerImage').value = '';
+            })
+            .catch(err => alert("Error adding banner: " + err.message));
+        }
+
+        // LISTEN TO BANNERS
+        function listenToBanners() {
+            db.collection("banners").onSnapshot((snapshot) => {
+                const tbody = document.getElementById('bannersTableBody');
+                if (snapshot.empty) {
+                    tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: #94a3b8; padding: 20px;">No banners added yet.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                snapshot.forEach((doc) => {
+                    const banner = doc.data();
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><img src="${banner.imageUrl}" class="banner-img-thumb" alt="Banner"></td>
+                            <td><strong>${banner.title}</strong></td>
+                            <td>
+                                <button class="delete-btn" onclick="deleteBanner('${doc.id}')">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            });
+        }
+
+        // DELETE BANNER
+        function deleteBanner(bannerId) {
+            if(confirm("Kya aap sach me is banner ko delete karna chahte hain?")) {
+                db.collection("banners").doc(bannerId).delete()
+                .then(() => alert("Banner Deleted!"))
+                .catch(err => alert("Error deleting banner: " + err.message));
+            }
+        }
+
+        // 3. ADD PRODUCT TO FIRESTORE
         function handleProductAdd(e) {
             e.preventDefault();
             const name = document.getElementById('prodName').value;
@@ -229,12 +316,12 @@
                 document.getElementById('prodPrice').value = '';
                 document.getElementById('prodUnit').value = '';
                 document.getElementById('prodImage').value = '';
-                switchSection('manageProducts', document.querySelectorAll('.tab-btn')[2]);
+                switchSection('manageProducts', document.querySelectorAll('.tab-btn')[3]);
             })
             .catch(err => alert("Error adding product: " + err.message));
         }
 
-        // 3. LISTEN TO ALL PRODUCTS (FOR MANAGEMENT)
+        // 4. LISTEN TO ALL PRODUCTS
         function listenToProducts() {
             db.collection("products").onSnapshot((snapshot) => {
                 const tbody = document.getElementById('productsTableBody');
@@ -261,7 +348,7 @@
             });
         }
 
-        // DELETE PRODUCT FROM FIRESTORE
+        // DELETE PRODUCT
         function deleteProduct(prodId) {
             if(confirm("Kya aap sach me is product ko delete karna chahte hain?")) {
                 db.collection("products").doc(prodId).delete()
@@ -276,6 +363,7 @@
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
 
             if (sectionId === 'orders') document.getElementById('ordersSection').classList.add('active');
+            if (sectionId === 'banners') document.getElementById('bannersSection').classList.add('active');
             if (sectionId === 'addProduct') document.getElementById('addProductSection').classList.add('active');
             if (sectionId === 'manageProducts') document.getElementById('manageProductsSection').classList.add('active');
 
@@ -285,6 +373,7 @@
         // INIT ON LOAD
         window.onload = function() {
             listenToLiveOrders();
+            listenToBanners();
             listenToProducts();
         };
     </script>
